@@ -3,7 +3,7 @@
 Main GUI: Main module for TLoD Assets Manager GUI, 
 here only exist the GUI code
 
-Version: Beta 0.1
+Version: Beta 0.2
 
 GUI Module: PyQt
 
@@ -11,8 +11,10 @@ Copyright (C) 2024 DooMMetaL
 
 
 """
+
 import sys
 import os
+import shutil
 from PyQt6.QtWidgets import QApplication, QMainWindow, QWidget, QPushButton, QDialog, QLabel, QGridLayout, QComboBox, QLineEdit, QMessageBox
 from PyQt6.QtGui import QIcon, QFont
 from PyQt6 import QtCore
@@ -135,7 +137,7 @@ class MainWindow(QMainWindow):
         self.convert_deff_button.clicked.connect(self.deff_conversion_window)
 
     def set_window_background(self):
-        self.main_background_image.setStyleSheet("QWidget#BackgroundImageMain {background-image: url(\""+ self.bg_img + "\");" + "background-repeat: no-repeat;}")
+        self.main_background_image.setStyleSheet("QWidget#BackgroundImageMain {background-image: url(\"" + self.bg_img + "\");" + "background-repeat: no-repeat;}")
     
     def configure_tool_window(self):
         # Objects creation
@@ -160,8 +162,8 @@ class MainWindow(QMainWindow):
         self.cancel_config_button.setText('CANCEL')
         self.cancel_config_button.setDefault(True)
         # Labels Text Show
-        self.change_sc_folder_view.setText(f'{self.init_config.get('SC_Folder')}')
-        self.change_deploy_folder_view.setText(f'{self.init_config.get('Deploy_Folder')}')
+        self.change_sc_folder_view.setText(f"{self.init_config.get('SC_Folder')}")
+        self.change_deploy_folder_view.setText(f"{self.init_config.get('Deploy_Folder')}")
         # Tooltips
         self.resolution_combobox.setToolTip('Change the tool Resolution')
         change_sc_folder_button.setToolTip('Change SC files folder to a desired one.\nRemember that files folder must exist')
@@ -323,15 +325,33 @@ class MainWindow(QMainWindow):
     def deff_conversion_window(self):
         sc_folder_get = self.init_config.get(f'SC_Folder')
         deploy_folder = self.init_config.get(f'Deploy_Folder')
-        sc_folder_deff = sc_folder_get + f'\\SECT\\DRGN0.BIN\\'
+        sc_folder_deff = sc_folder_get + f'/SECT/DRGN0.BIN/'
         deff_conversion_window = DeffConversionMainWindow(self, icon=self.icon, assets_database=self.assets_database, sc_folder=sc_folder_deff, deploy_folder=deploy_folder)
 
 if __name__ == '__main__':
-    absolute_path_current = os.path.abspath(os.getcwd())
-    absolute_path_config = f'{absolute_path_current}\\Resources\\Manager.config'
-    absolute_path_databases = f'{absolute_path_current}\\Databases'
-    background_image = f'{absolute_path_current}\\Resources\\main.png'.replace('\\', '/')
-    icon_app = f'{absolute_path_current}\\Resources\\Dragoon_Eyes.ico'
+    # This was added to support PyInstaller bundling.
+    # Get the correct base path for PyInstaller or normal Python environment
+    if getattr(sys, 'frozen', False):
+        # Running in PyInstaller bundle
+        absolute_path_current = sys._MEIPASS
+    else:
+        # Running in normal Python environment
+        absolute_path_current = os.path.abspath(os.getcwd())
+    
+    absolute_path_config_template = f'{absolute_path_current}/Resources/Manager.config'
+    if getattr(sys, 'frozen', False):
+        # Keep mutable config outside of signed app bundle to avoid seal invalidation.
+        user_config_folder = os.path.expanduser('~/Library/Application Support/TLoD-Assets-Manager')
+        os.makedirs(user_config_folder, exist_ok=True)
+        absolute_path_config = f'{user_config_folder}/Manager.config'
+        if not os.path.exists(absolute_path_config):
+            shutil.copyfile(absolute_path_config_template, absolute_path_config)
+    else:
+        absolute_path_config = absolute_path_config_template
+
+    absolute_path_databases = f'{absolute_path_current}/Databases'
+    background_image = f'{absolute_path_current}/Resources/main.png'.replace('/', '/')
+    icon_app = f'{absolute_path_current}/Resources/Dragoon_Eyes.ico'
     app = QApplication(sys.argv)
     if os.path.exists(absolute_path_databases) == False:
         database_not_found = f'Database Folder: {absolute_path_databases}, Not Found!!.\nCheck if Database Folder is placed as intended.\nExiting tool to avoid further errors...'
